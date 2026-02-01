@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Be My Valentine 💖</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background:
+        linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)),
+        url("https://drive.google.com/uc?export=view&id=1JewZiE8HJr99YpZNJI87MeTWwNWcnlf7")
+        center / cover no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(6px);
+      padding: 48px 44px;
+      border-radius: 26px;
+      text-align: center;
+      box-shadow: 0 30px 70px rgba(0,0,0,0.3);
+      max-width: 720px;
+      width: 92%;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    .countdown {
+      font-size: 16px;
+      color: #666;
+      margin-bottom: 22px;
+    }
+
+    p {
+      margin-bottom: 30px;
+      color: #555;
+      font-size: 18px;
+    }
+
+    .buttons {
+      position: relative;
+      height: 180px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+
+    #yesBtn {
+      padding: 16px 34px;
+      font-size: 20px;
+      background: #ff4d6d;
+      color: white;
+    }
+
+    #yesBtn:hover {
+      background: #ff355b;
+    }
+
+    #noBtn {
+      padding: 16px 34px;
+      font-size: 20px;
+      background: #ddd;
+      color: #333;
+      position: absolute;
+      right: 0;
+      top: 0;
+    }
+
+    .success {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Ritika, will you be my Valentine? 💘</h1>
+    <div class="countdown" id="countdown"></div>
+    <p>I promise lifetime snacks, bad jokes, and unconditional love.</p>
+
+    <div class="buttons" id="buttonArea">
+      <button id="yesBtn">Yes 💖</button>
+      <button id="noBtn">No 🙃</button>
+    </div>
+
+    <div class="success" id="success">
+      <h1>YAY 🥰</h1>
+      <p>Best decision of the year, Monks.</p>
+    </div>
+  </div>
+
+  <script>
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const buttonArea = document.getElementById("buttonArea");
+    const success = document.getElementById("success");
+    const countdownEl = document.getElementById("countdown");
+
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+
+    let noClicks = 0;
+    let shrinkFactor = 1;
+
+    /* -------- Countdown -------- */
+    const target = new Date("February 14, 2026 00:00:00").getTime();
+
+    setInterval(() => {
+      const now = Date.now();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        countdownEl.textContent = "It’s Valentine’s Day 💘";
+        return;
+      }
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+
+      countdownEl.textContent = `${d} days • ${h} hrs • ${m} mins to go 💞`;
+    }, 1000);
+
+    /* -------- No Button Dodge -------- */
+    if (!isTouchDevice) {
+      buttonArea.addEventListener("mousemove", (e) => {
+        const rect = noBtn.getBoundingClientRect();
+        const dist = Math.hypot(
+          e.clientX - (rect.left + rect.width / 2),
+          e.clientY - (rect.top + rect.height / 2)
+        );
+
+        if (dist < 140) moveNo();
+      });
+    }
+
+    function moveNo() {
+      if (noClicks >= 3) return;
+
+      const area = buttonArea.getBoundingClientRect();
+      const btn = noBtn.getBoundingClientRect();
+
+      const maxX = area.width - btn.width;
+      const maxY = area.height - btn.height;
+
+      noBtn.style.left = Math.random() * maxX + "px";
+      noBtn.style.top = Math.random() * maxY + "px";
+    }
+
+    /* -------- No Click Logic -------- */
+    noBtn.addEventListener("click", () => {
+      noClicks++;
+
+      if (noClicks >= 3) {
+        noBtn.style.display = "none";
+        return;
+      }
+
+      shrinkFactor -= 0.18;
+      if (shrinkFactor < 0.55) shrinkFactor = 0.55;
+
+      noBtn.style.fontSize = `${20 * shrinkFactor}px`;
+      noBtn.style.padding = `${16 * shrinkFactor}px ${34 * shrinkFactor}px`;
+
+      moveNo();
+    });
+
+    /* -------- Yes -------- */
+    yesBtn.addEventListener("click", triggerYes);
+
+    function triggerYes() {
+      buttonArea.style.display = "none";
+      success.style.display = "block";
+
+      confetti({
+        particleCount: 160,
+        spread: 95,
+        origin: { y: 0.6 },
+        colors: ["#ff4d6d", "#ff8fa3", "#ffd6e0"]
+      });
+    }
+  </script>
+</body>
+</html>
