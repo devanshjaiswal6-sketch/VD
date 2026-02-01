@@ -47,6 +47,8 @@
       padding: 24px;
       position: relative;
       overflow: hidden;
+      flex-direction: column; /* allow showing scratch area beneath card */
+      gap: 18px;
     }
 
     /* Decorative emoji layer behind the card */
@@ -177,6 +179,99 @@
 
     .success{ display:none; }
 
+    /* --- Scratch area styles --- */
+    .scratch-wrap {
+      max-width: 720px;
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+      display: none; /* shown after yes */
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .scratch-card {
+      width: 100%;
+      background: linear-gradient(180deg,#fff,#fff);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 120px;
+    }
+
+    .scratch-message {
+      font-weight: 800;
+      font-size: clamp(20px, 3.2vw, 28px);
+      color: #111;
+      text-align: center;
+      letter-spacing: 0.6px;
+      user-select: none;
+      z-index: 0;
+      padding: 6px 12px;
+    }
+
+    .scratch-cover {
+      position: absolute;
+      inset: 12px;
+      border-radius: calc(var(--radius) - 12px);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: auto;
+      background: linear-gradient(180deg,#bdbdbd,#9e9e9e);
+    }
+
+    .scratch-cover canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none; /* we handle touch */
+      cursor: grab;
+    }
+    .scratch-cover:active canvas { cursor: grabbing; }
+
+    .scratch-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.9);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .scratch-hint button {
+      pointer-events: auto;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.12);
+      color: #111;
+      font-size: 13px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* When fully revealed, fade out the cover */
+    .scratch-cover.revealed {
+      transition: opacity 420ms ease;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
   </style>
 </head>
 <body>
@@ -215,6 +310,17 @@
     </div>
   </main>
 
+  <!-- Scratch area (hidden until Yes is clicked) -->
+  <div class="scratch-wrap" id="scratchWrap" aria-hidden="true">
+    <div class="scratch-card" role="region" aria-label="Scratch to reveal message">
+      <div class="scratch-message" id="scratchMessage">BADONKADONKS I LOVE</div>
+      <div class="scratch-cover" id="scratchCover" aria-hidden="false">
+        <canvas id="scratchCanvas" width="0" height="0"></canvas>
+        <div class="scratch-hint">Scratch to reveal <button id="revealBtn" type="button" aria-label="Reveal message">Reveal</button></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Node refs
     const yesBtn = document.getElementById('yesBtn');
@@ -222,6 +328,12 @@
     const buttonArea = document.getElementById('buttonArea');
     const success = document.getElementById('success');
     const countdownEl = document.getElementById('countdown');
+
+    // Scratch refs
+    const scratchWrap = document.getElementById('scratchWrap');
+    const scratchCover = document.getElementById('scratchCover');
+    const scratchCanvas = document.getElementById('scratchCanvas');
+    const revealBtn = document.getElementById('revealBtn');
 
     // Feature detection
     const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
@@ -388,6 +500,9 @@
       success.style.display = 'block';
       success.setAttribute('aria-hidden', 'false');
 
+      // show scratch area below the card
+      showScratch();
+
       // launch confetti sequence but don't block the UI
       if (!prefersReducedMotion && typeof confetti === 'function') {
         launchConfettiSequence();
@@ -409,6 +524,205 @@
       noBtn.style.right = '0';
       noBtn.style.top = '0';
     })();
+
+
+    /* ---------------- Scratch implementation ---------------- */
+    let ctx = null;
+    let isDrawing = false;
+    let lastPointer = { x: 0, y: 0 };
+    let pixelRatio = window.devicePixelRatio || 1;
+    const SCRATCH_RADIUS = 28; // base radius in CSS pixels
+    const REVEAL_THRESHOLD = 0.45; // reveal when ~45% cleared
+
+    function showScratch() {
+      // Make visible (only once)
+      if (scratchWrap.style.display === 'flex' || scratchWrap.style.display === 'block') return;
+      scratchWrap.style.display = 'block';
+      scratchWrap.setAttribute('aria-hidden', 'false');
+
+      // Initialize the canvas to match the cover size
+      setupScratchCanvas();
+    }
+
+    function setupScratchCanvas() {
+      // Get layout size of cover
+      const coverRect = scratchCover.getBoundingClientRect();
+      const cssW = Math.max(60, Math.floor(coverRect.width));
+      const cssH = Math.max(60, Math.floor(coverRect.height));
+
+      // Pixel-perfect size for high-dpi displays
+      pixelRatio = window.devicePixelRatio || 1;
+      scratchCanvas.width = Math.floor(cssW * pixelRatio);
+      scratchCanvas.height = Math.floor(cssH * pixelRatio);
+      scratchCanvas.style.width = cssW + 'px';
+      scratchCanvas.style.height = cssH + 'px';
+
+      ctx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      // Fill with a metallic-looking gradient
+      const g = ctx.createLinearGradient(0, 0, scratchCanvas.width, scratchCanvas.height);
+      g.addColorStop(0, '#bdbdbd');
+      g.addColorStop(0.5, '#9e9e9e');
+      g.addColorStop(1, '#bdbdbd');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+
+      // Add some subtle noise / pattern to mimic scratch-off
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      const step = Math.max(6, Math.floor(6 * pixelRatio));
+      for (let x = 0; x < scratchCanvas.width; x += step) {
+        for (let y = 0; y < scratchCanvas.height; y += step*2) {
+          if (Math.random() > 0.92) ctx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      // Prepare to erase with destination-out
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+
+      // Pointer event handlers
+      scratchCanvas.addEventListener('pointerdown', onPointerDown, { passive: false });
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', onPointerUp, { passive: false });
+      // Prevent scrolling when interacting
+      scratchCanvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+      // Fallback: reveal button
+      revealBtn.addEventListener('click', revealFully);
+
+      // Recompute when window resizes to keep crispness (simple approach: re-init)
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      // small debounce
+      clearTimeout(onWindowResize._t);
+      onWindowResize._t = setTimeout(() => {
+        // If already revealed, nothing to do
+        if (scratchCover.classList.contains('revealed')) return;
+        setupScratchCanvas();
+      }, 120);
+    }
+
+    function getPointerPos(e) {
+      const rect = scratchCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (scratchCanvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (scratchCanvas.height / rect.height);
+      return { x, y };
+    }
+
+    function onPointerDown(e) {
+      if (scratchCover.classList.contains('revealed')) return;
+      isDrawing = true;
+      scratchCanvas.setPointerCapture && scratchCanvas.setPointerCapture(e.pointerId);
+      lastPointer = getPointerPos(e);
+      drawAt(lastPointer.x, lastPointer.y);
+      e.preventDefault();
+    }
+
+    function onPointerMove(e) {
+      if (!isDrawing) return;
+      const p = getPointerPos(e);
+      // smooth line between lastPointer and p by drawing circles along the segment
+      const dx = p.x - lastPointer.x;
+      const dy = p.y - lastPointer.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const steps = Math.ceil(dist / (SCRATCH_RADIUS * pixelRatio / 3));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / Math.max(1, steps);
+        const ix = lastPointer.x + dx * t;
+        const iy = lastPointer.y + dy * t;
+        drawAt(ix, iy);
+      }
+      lastPointer = p;
+      e.preventDefault();
+
+      // occasionally check reveal percent
+      if (Math.random() < 0.08) {
+        computeRevealPercentage().then(pct => {
+          if (pct >= REVEAL_THRESHOLD) revealFully();
+        });
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      scratchCanvas.releasePointerCapture && scratchCanvas.releasePointerCapture(e.pointerId);
+      // final check
+      computeRevealPercentage().then(pct => {
+        if (pct >= REVEAL_THRESHOLD) revealFully();
+      });
+    }
+
+    function drawAt(x, y) {
+      if (!ctx) return;
+      const r = Math.max(12, SCRATCH_RADIUS * pixelRatio);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // sample the canvas alpha channel to estimate how much has been cleared
+    async function computeRevealPercentage() {
+      if (!ctx) return 0;
+      try {
+        // sample a coarse grid to keep it fast
+        const w = scratchCanvas.width;
+        const h = scratchCanvas.height;
+        const step = Math.max(8, Math.floor(Math.min(w, h) / 40)); // ~40x40 samples
+        const img = ctx.getImageData(0, 0, w, h);
+        const data = img.data;
+        let cleared = 0;
+        let total = 0;
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            const idx = (y * w + x) * 4 + 3; // alpha
+            const a = data[idx];
+            total++;
+            if (a === 0) cleared++;
+          }
+        }
+        const pct = cleared / Math.max(1, total);
+        return pct;
+      } catch (err) {
+        return 0;
+      }
+    }
+
+    function revealFully() {
+      // mark revealed
+      scratchCover.classList.add('revealed');
+      scratchCover.setAttribute('aria-hidden', 'true');
+      // remove pointer handlers to free resources
+      scratchCanvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      revealBtn.removeEventListener('click', revealFully);
+      // optional small flourish
+      try {
+        scratchCover.animate([
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0.98, transform: 'scale(1.01)' },
+          { opacity: 0, transform: 'scale(1.02)' }
+        ], { duration: 420, easing: 'ease-out' });
+      } catch (e) { /* ignore animation failures */ }
+      // actually hide after transition
+      setTimeout(() => {
+        scratchCover.style.display = 'none';
+      }, 450);
+    }
+
+    // If user prefers reduced motion, provide an immediate accessible fallback:
+    if (prefersReducedMotion) {
+      // make reveal button visible and disable scratch gestures
+      scratchCover.style.pointerEvents = 'auto';
+      revealBtn.style.display = 'inline-block';
+    }
 
   </script>
 </body>
