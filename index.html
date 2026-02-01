@@ -2,131 +2,239 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Be My Valentine 💖</title>
+  <title>Ritika, Be My Valentine? 💖</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A playful Valentine invite. Confetti, dodgey buttons, and a countdown to February 14." />
+  <meta property="og:title" content="Be My Valentine 💖" />
+  <meta property="og:description" content="A playful Valentine invite. Confetti, dodgey buttons, and a countdown to February 14." />
+  <meta property="og:type" content="website" />
 
-  <!-- Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Performance: preconnect to common CDNs used -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://drive.google.com" crossorigin />
+
+  <!-- Confetti (externally hosted) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
 
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    :root{
+      --bg-overlay: rgba(0,0,0,0.35);
+      --card-bg: rgba(255,255,255,0.96);
+      --accent: #ff4d6d;
+      --accent-2: #ff8fa3;
+      --muted: #666;
+      --text: #222;
+      --radius: 26px;
+      --shadow: 0 30px 70px rgba(0,0,0,0.28);
+      --transition: 200ms ease;
     }
 
+    *{ box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+    html,body{ height:100%; margin:0; }
+
     body {
-      margin: 0;
-      height: 100vh;
-      background:
-        linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)),
-        url("https://drive.google.com/uc?export=view&id=1JewZiE8HJr99YpZNJI87MeTWwNWcnlf7")
-        center / cover no-repeat;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      background:
+        linear-gradient(var(--bg-overlay), var(--bg-overlay)),
+        url("https://drive.google.com/uc?export=view&id=1JewZiE8HJr99YpZNJI87MeTWwNWcnlf7")
+        center / cover no-repeat;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .card {
-      background: rgba(255,255,255,0.94);
+    /* Decorative emoji layer behind the card */
+    .bg-emojis {
+      position: fixed;
+      inset: 0;
+      pointer-events: none; /* don't interfere with clicks */
+      z-index: 0;
+      font-size: 48px;
+      display: block;
+    }
+
+    .bg-emojis .emoji {
+      position: absolute;
+      transform-origin: center;
+      opacity: 0.95;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,0.12));
+    }
+
+    /* gentle floating animation (disabled for reduced motion) */
+    @keyframes float-1 {
+      0% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+      100% { transform: translateY(0) rotate(-3deg); }
+    }
+    @keyframes float-2 {
+      0% { transform: translateY(0) rotate(2deg); }
+      50% { transform: translateY(-8px) rotate(-2deg); }
+      100% { transform: translateY(0) rotate(2deg); }
+    }
+
+    /* Stop animations for users who prefer reduced motion */
+    @media (prefers-reduced-motion: no-preference) {
+      .bg-emojis .emoji.float-a { animation: float-1 4200ms ease-in-out infinite; }
+      .bg-emojis .emoji.float-b { animation: float-2 3600ms ease-in-out infinite; }
+    }
+
+    /* Ensure the card sits above the emojis */
+    .card{
+      background: var(--card-bg);
       backdrop-filter: blur(6px);
-      padding: 48px 44px;
-      border-radius: 26px;
+      padding: clamp(20px, 4vw, 48px);
+      border-radius: var(--radius);
       text-align: center;
-      box-shadow: 0 30px 70px rgba(0,0,0,0.3);
+      box-shadow: var(--shadow);
       max-width: 720px;
-      width: 92%;
+      width: 100%;
+      position: relative;
+      z-index: 1;
     }
 
-    h1 {
-      margin-bottom: 10px;
-      font-size: 32px;
+    h1{
+      margin: 0 0 8px;
+      font-size: clamp(20px, 3.5vw, 32px);
+      color: var(--text);
     }
 
-    .countdown {
-      font-size: 16px;
-      color: #666;
-      margin-bottom: 22px;
+    .countdown{
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 18px;
     }
 
     p {
-      margin-bottom: 30px;
-      color: #555;
-      font-size: 18px;
+      margin: 0 0 24px;
+      color: #444;
+      font-size: clamp(15px, 2vw, 18px);
     }
 
-    .buttons {
+    .buttons{
       position: relative;
       height: 180px;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:16px;
     }
 
-    button {
+    button{
       border-radius: 999px;
       border: none;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.2s ease, opacity 0.2s ease;
-    }
-
-    #yesBtn {
+      transition: background var(--transition), opacity var(--transition), transform var(--transition);
+      outline: none;
       padding: 16px 34px;
       font-size: 20px;
-      background: #ff4d6d;
+      will-change: transform;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus{
+      box-shadow: 0 0 0 4px rgba(255,77,109,0.12);
+    }
+
+    button:focus-visible{
+      outline: 2px solid rgba(0,0,0,0.08);
+    }
+
+    #yesBtn{
+      background: var(--accent);
       color: white;
     }
 
-    #yesBtn:hover {
-      background: #ff355b;
-    }
+    #yesBtn:hover{ background: #ff355b; }
 
-    #noBtn {
-      padding: 16px 34px;
-      font-size: 20px;
+    #noBtn{
       background: #ddd;
       color: #333;
       position: absolute;
       right: 0;
       top: 0;
+      transform-origin: center;
     }
 
-    .success {
-      display: none;
+    /* small screens: stack */
+    @media (max-width:480px){
+      .buttons{ height: 150px; }
+      #noBtn{ right: 0; top: 0; }
+      .bg-emojis { font-size: 36px; }
     }
+
+    /* Respect user's reduced motion preference */
+    @media (prefers-reduced-motion: reduce){
+      *{ transition: none !important; animation: none !important; }
+    }
+
+    .success{ display:none; }
+
   </style>
 </head>
-
 <body>
-  <div class="card">
+  <!-- Decorative emojis outside the main card -->
+  <div class="bg-emojis" aria-hidden="true">
+    <!-- top-left cluster -->
+    <span class="emoji float-a" style="left:6vw; top:8vh; font-size:clamp(28px,6vw,64px)">🐱</span>
+    <span class="emoji float-b" style="left:12vw; top:16vh; font-size:clamp(18px,4vw,40px)">🌸</span>
+
+    <!-- top-right cluster -->
+    <span class="emoji float-b" style="right:8vw; top:10vh; font-size:clamp(30px,6vw,70px)">😺</span>
+    <span class="emoji float-a" style="right:14vw; top:18vh; font-size:clamp(20px,4vw,42px)">🌺</span>
+
+    <!-- bottom-left cluster -->
+    <span class="emoji float-a" style="left:6vw; bottom:14vh; font-size:clamp(28px,6vw,60px)">🐈</span>
+    <span class="emoji float-b" style="left:14vw; bottom:8vh; font-size:clamp(20px,4vw,36px)">🌼</span>
+
+    <!-- bottom-right cluster -->
+    <span class="emoji float-b" style="right:6vw; bottom:12vh; font-size:clamp(34px,7vw,78px)">😻</span>
+    <span class="emoji float-a" style="right:14vw; bottom:6vh; font-size:clamp(22px,4vw,40px)">🌷</span>
+  </div>
+
+  <main class="card" role="main">
     <h1>Ritika, will you be my Valentine? 💘</h1>
-    <div class="countdown" id="countdown"></div>
+    <div class="countdown" id="countdown" aria-live="polite"></div>
     <p>I promise lifetime snacks, bad jokes, and unconditional love.</p>
 
-    <div class="buttons" id="buttonArea">
-      <button id="yesBtn">Yes 💖</button>
-      <button id="noBtn">No 🙃</button>
+    <div class="buttons" id="buttonArea" aria-hidden="false">
+      <button id="yesBtn" type="button" aria-label="Yes, I will be your Valentine">Yes 💖</button>
+      <button id="noBtn" type="button" aria-label="No, I will not be your Valentine">No 🙃</button>
     </div>
 
-    <div class="success" id="success">
+    <div class="success" id="success" role="status" aria-live="polite" aria-hidden="true">
       <h1>YAY 🥰</h1>
       <p>Best decision of the year, Monks.</p>
     </div>
-  </div>
+  </main>
 
   <script>
-    const yesBtn = document.getElementById("yesBtn");
-    const noBtn = document.getElementById("noBtn");
-    const buttonArea = document.getElementById("buttonArea");
-    const success = document.getElementById("success");
-    const countdownEl = document.getElementById("countdown");
+    // Node refs
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const buttonArea = document.getElementById('buttonArea');
+    const success = document.getElementById('success');
+    const countdownEl = document.getElementById('countdown');
 
-    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    // Feature detection
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // State
     let noClicks = 0;
     let shrinkFactor = 1;
 
     /* -------- Countdown -------- */
-    const target = new Date("February 14, 2026 00:00:00").getTime();
+    const target = new Date('February 14, 2026 00:00:00').getTime();
 
-    setInterval(() => {
+    function updateCountdown() {
       const now = Date.now();
       const diff = target - now;
 
@@ -140,19 +248,34 @@
       const m = Math.floor((diff / (1000 * 60)) % 60);
 
       countdownEl.textContent = `${d} days • ${h} hrs • ${m} mins to go 💞`;
-    }, 1000);
+    }
 
-    /* -------- No Button Dodge -------- */
+    updateCountdown(); // show immediately
+    setInterval(updateCountdown, 1000);
+
+    /* -------- No Button Dodge (throttled) -------- */
     if (!isTouchDevice) {
-      buttonArea.addEventListener("mousemove", (e) => {
-        const rect = noBtn.getBoundingClientRect();
-        const dist = Math.hypot(
-          e.clientX - (rect.left + rect.width / 2),
-          e.clientY - (rect.top + rect.height / 2)
-        );
+      let rafId = null;
 
-        if (dist < 140) moveNo();
+      buttonArea.addEventListener('mousemove', (e) => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          const rect = noBtn.getBoundingClientRect();
+          const dist = Math.hypot(
+            e.clientX - (rect.left + rect.width / 2),
+            e.clientY - (rect.top + rect.height / 2)
+          );
+
+          if (dist < 140) moveNo();
+        });
       });
+    } else {
+      // On touch devices, optionally move the button a little when tapped to avoid frustration.
+      noBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        moveNo();
+      }, { passive: false });
     }
 
     function moveNo() {
@@ -161,45 +284,132 @@
       const area = buttonArea.getBoundingClientRect();
       const btn = noBtn.getBoundingClientRect();
 
-      const maxX = area.width - btn.width;
-      const maxY = area.height - btn.height;
+      const maxX = Math.max(0, area.width - btn.width);
+      const maxY = Math.max(0, area.height - btn.height);
 
-      noBtn.style.left = Math.random() * maxX + "px";
-      noBtn.style.top = Math.random() * maxY + "px";
+      const x = Math.round(Math.random() * maxX);
+      const y = Math.round(Math.random() * maxY);
+
+      // place relative to buttonArea; clear 'right' so 'left' takes effect
+      noBtn.style.left = x + 'px';
+      noBtn.style.top = y + 'px';
+      noBtn.style.right = 'auto';
     }
 
     /* -------- No Click Logic -------- */
-    noBtn.addEventListener("click", () => {
+    noBtn.addEventListener('click', () => {
       noClicks++;
 
       if (noClicks >= 3) {
-        noBtn.style.display = "none";
+        noBtn.style.display = 'none';
         return;
       }
 
-      shrinkFactor -= 0.18;
-      if (shrinkFactor < 0.55) shrinkFactor = 0.55;
+      shrinkFactor = Math.max(0.55, shrinkFactor - 0.18);
 
-      noBtn.style.fontSize = `${20 * shrinkFactor}px`;
-      noBtn.style.padding = `${16 * shrinkFactor}px ${34 * shrinkFactor}px`;
-
+      // use transform for smoother layout
+      noBtn.style.transform = `scale(${shrinkFactor})`;
       moveNo();
     });
 
-    /* -------- Yes -------- */
-    yesBtn.addEventListener("click", triggerYes);
+    // Keyboard accessibility: move the 'no' button if focused and arrow keys pressed
+    noBtn.addEventListener('keydown', (e) => {
+      const arrows = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+      if (arrows.includes(e.key)) {
+        e.preventDefault();
+        moveNo();
+      }
+    });
 
-    function triggerYes() {
-      buttonArea.style.display = "none";
-      success.style.display = "block";
-
-      confetti({
-        particleCount: 160,
-        spread: 95,
-        origin: { y: 0.6 },
-        colors: ["#ff4d6d", "#ff8fa3", "#ffd6e0"]
-      });
+    /* -------- Confetti sequence -------- */
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
     }
+
+    // layered confetti bursts over ~1800ms
+    async function launchConfettiSequence() {
+      if (prefersReducedMotion) return;
+      if (typeof confetti !== 'function') return;
+
+      const colors = ['#ff4d6d', '#ff8fa3', '#ffd6e0', '#fff176', '#a5d6a7'];
+
+      // Series of bursts: center big, left & right, then cascade showers
+      const bursts = [
+        { particleCount: 120, spread: 160, origin: { x: 0.5, y: 0.35 }, colors },
+        { particleCount: 70, spread: 120, origin: { x: 0.25, y: 0.3 }, colors },
+        { particleCount: 70, spread: 120, origin: { x: 0.75, y: 0.3 }, colors },
+        { particleCount: 60, spread: 80, origin: { x: 0.15, y: 0.6 }, colors },
+        { particleCount: 60, spread: 80, origin: { x: 0.85, y: 0.6 }, colors },
+      ];
+
+      // Play bursts with short delays
+      for (let i = 0; i < bursts.length; i++) {
+        const b = bursts[i];
+        confetti({
+          particleCount: b.particleCount,
+          spread: b.spread,
+          origin: b.origin,
+          colors: b.colors,
+          scalar: 1 + Math.random() * 0.2
+        });
+        await sleep(180 + Math.random() * 120);
+      }
+
+      // A short randomized "rain" of small bursts
+      const rainEnd = Date.now() + 700;
+      while (Date.now() < rainEnd) {
+        confetti({
+          particleCount: 18 + Math.floor(Math.random() * 12),
+          spread: 50 + Math.random() * 40,
+          origin: { x: Math.random(), y: 0.2 + Math.random() * 0.6 },
+          colors
+        });
+        // small random gap
+        await sleep(80 + Math.random() * 60);
+      }
+    }
+
+    /* -------- Yes -------- */
+    yesBtn.addEventListener('click', triggerYes);
+
+    // Provide keyboard activation (space/enter)
+    yesBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerYes();
+      }
+    });
+
+    // make async so we can await confetti sequence if needed
+    async function triggerYes() {
+      // hide buttons, announce success
+      buttonArea.style.display = 'none';
+      buttonArea.setAttribute('aria-hidden', 'true');
+      success.style.display = 'block';
+      success.setAttribute('aria-hidden', 'false');
+
+      // launch confetti sequence but don't block the UI
+      if (!prefersReducedMotion && typeof confetti === 'function') {
+        launchConfettiSequence();
+      } else if (!prefersReducedMotion && typeof confetti !== 'function') {
+        // fallback: simple celebratory scaling (non-essential)
+        success.animate([
+          { transform: 'scale(0.98)' },
+          { transform: 'scale(1.02)' },
+          { transform: 'scale(1)' }
+        ], { duration: 600, easing: 'ease-out' });
+      }
+    }
+
+    // Small improvement: ensure the "no" button initial left/top are set so moveNo calculations are consistent
+    // (this also avoids mixing left/right positioning)
+    (function initNoPos(){
+      noBtn.style.left = '';
+      noBtn.style.top = '';
+      noBtn.style.right = '0';
+      noBtn.style.top = '0';
+    })();
+
   </script>
 </body>
 </html>
